@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FX Macro Desk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202e;--mute:#5d6b7a;--line:#d5dce3;--up:#0b7a6a;--dn:#b3402f;--flat:#7b8794;--upbg:#dcf1ec;--dnbg:#f7e2de;--flatbg:#e6e9ed;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a24;--card:#1b2633;--ink:#e8edf2;--mute:#9aa8b6;--line:#2e3b4b;--up:#3fc2aa;--dn:#ef8a78;--flat:#8b97a4;--upbg:#173a37;--dnbg:#41241f;--flatbg:#26323f}}
+:root[data-theme="dark"]{--bg:#121a24;--card:#1b2633;--ink:#e8edf2;--mute:#9aa8b6;--line:#2e3b4b;--up:#3fc2aa;--dn:#ef8a78;--flat:#8b97a4;--upbg:#173a37;--dnbg:#41241f;--flatbg:#26323f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:8px 0 4px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;margin:36px 0 10px;font-weight:600}
+.sub{color:var(--mute);margin:0}
+.banner{background:var(--flatbg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:14px 0;font-size:14px}
+.banner b{color:var(--dn)}
+.ladder{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+.lrow{display:grid;grid-template-columns:44px 1fr 34px;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.lrow:last-child{border:0}
+.lrow b{font-weight:800}
+.axis{position:relative;height:18px}
+.axis::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mute)}
+.bar{position:absolute;top:3px;height:12px;border-radius:2px}
+.sc{text-align:right;font-weight:600}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.filters button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 14px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+details{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:6px}
+summary{cursor:pointer;list-style:none;padding:10px 12px;display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center}
+summary::-webkit-details-marker{display:none}
+.pair{font-weight:800;font-size:17px}
+.tag{font-size:13px;font-weight:600;border-radius:4px;padding:2px 8px;white-space:nowrap}
+.up{background:var(--upbg);color:var(--up)}.dn{background:var(--dnbg);color:var(--dn)}.flat{background:var(--flatbg);color:var(--flat)}
+.why{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.body{padding:2px 14px 14px;border-top:1px solid var(--line);font-size:15px}
+.body h3{font-size:14px;margin:14px 0 4px;color:var(--mute);font-weight:600}
+.body ul{margin:0;padding-left:18px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.stale{color:var(--dn);font-size:13px}
+.prob{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0}
+.note{color:var(--mute);font-size:13px;margin-top:28px}
+@media(max-width:640px){summary{grid-template-columns:78px auto}.why{display:none}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>FX Macro Desk</h1>
+<p class="sub" id="upd">Loading…</p>
+<div class="banner" id="banner" hidden></div>
+
+<h2>Currency strength, next 5 trading days</h2>
+<div class="ladder" id="ladder"></div>
+
+<h2>Your 22 pairs</h2>
+<div class="filters" id="filters"></div>
+<div id="pairs"></div>
+
+<h2>Currency detail</h2>
+<div id="cur"></div>
+
+<p class="note">Pair verdicts come from the strength gap between the two currencies. A gap of 2 or more points is a bullish or bearish macro bias; anything smaller is neutral. This is macro context only. It gives no entry, stop or target and does not replace your own technical system. AI-written research can be wrong or out of date, so it is not financial advice.</p>
+</main>
+<script>
+const PAIRS="EURAUD GBPCAD EURGBP GBPNZD AUDUSD GBPJPY AUDCHF EURUSD AUDJPY GBPAUD NZDCAD CADJPY AUDNZD USDJPY GBPUSD NZDUSD AUDCAD USDCAD USDCHF EURJPY GBPCHF NZDJPY".split(" ");
+const SAMPLE={updated:null,sample:true,currencies:{
+USD:{score:1,bull:30,neu:45,bear:25,summary:"Sample text. Rate-cut hopes are fading but the market already expects it.",regime:"Central bank dominant",drivers:["Fed repricing (1–3 days)","Jobs data (3–5 days)"],priced:"Sample",surprise:"Sample",news:["Sample headline"],events:["Sample event"],risks:["Sample risk"],verified:false},
+EUR:{score:0,bull:25,neu:50,bear:25,summary:"Sample text.",regime:"Mixed",drivers:["Sample"],news:["Sample"],events:["Sample"],risks:["Sample"],verified:false},
+GBP:{score:2,bull:62,neu:25,bear:13,summary:"Sample text.",regime:"Data dominant",drivers:["Sample"],news:["Sample"],events:["Sample"],risks:["Sample"],verified:false},
+JPY:{score:-2,bull:12,neu:26,bear:62,summary:"Sample text.",regime:"Yield differential",drivers:["Sample"],news:["Sample"],events:["Sample"],risks:["Sample"],verified:false},
+AUD:{score:1,bull:35,neu:45,bear:20,summary:"Sample text.",regime:"Risk-on",drivers:["Sample"],news:["Sample"],events:["Sample"],risks:["Sample"],verified:false},
+NZD:{score:-1,bull:20,neu:45,bear:35,summary:"Sample text.",regime:"Mixed",drivers:["Sample"],news:["Sample"],events:["Sample"],risks:["Sample"],verified:false},
+CAD:{score:0,bull:30,neu:40,bear:30,summary:"Sample text.",regime:"Commodity dominant",drivers:["Sample"],news:["Sample"],events:["Sample"],risks:["Sample"],verified:false},
+CHF:{score:-1,bull:22,neu:46,bear:32,summary:"Sample text.",regime:"Risk-off",drivers:["Sample"],news:["Sample"],events:["Sample"],risks:["Sample"],verified:false}}};
+
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function list(title,items){const w=document.createElement("div");w.append(el("h3","",title));const u=el("ul");(items||[]).forEach(i=>u.append(el("li","",String(i))));if(!(items||[]).length)u.append(el("li","","Not available"));w.append(u);return w}
+function verdict(gap){return gap>=2?["Bullish","up","▲"]:gap<=-2?["Bearish","dn","▼"]:["Neutral","flat","■"]}
+function sign(n){return n>0?"+"+n:String(n)}
+
+function render(data){
+  const C=data.currencies,have=Object.keys(C);
+  $("upd").textContent=data.updated?"Last updated "+new Date(data.updated).toLocaleString():"No analysis yet";
+  const b=$("banner");
+  if(data.sample){b.hidden=false;b.textContent="";const s=el("b","","Sample data. ");b.append(s,"These numbers are placeholders to show the layout. Real analysis appears after the first daily run.")}
+  const stale=have.filter(c=>C[c].stale||C[c].verified===false);
+  if(!data.sample&&stale.length){b.hidden=false;b.textContent="Check before using: "+stale.join(", ")+" ("+(stale.some(c=>C[c].stale)?"some results are from an earlier day or ":"")+"key data could not be verified).";}
+
+  const L=$("ladder");L.textContent="";
+  have.sort((a,c)=>C[c].score-C[a].score).forEach(k=>{
+    const s=C[k].score,r=el("div","lrow");r.append(el("b","",k));
+    const ax=el("div","axis"),bar=el("div","bar");
+    bar.style.width=Math.abs(s)/3*50+"%";bar.style[s>=0?"left":"right"]="50%";bar.style.background=s>0?"var(--up)":s<0?"var(--dn)":"var(--flat)";
+    if(s===0){bar.style.width="3px";bar.style.left="calc(50% - 1px)"}
+    ax.append(bar);r.append(ax,el("span","sc",sign(s)));L.append(r)});
+
+  const rows=PAIRS.filter(p=>C[p.slice(0,3)]&&C[p.slice(3)]).map(p=>{
+    const A=C[p.slice(0,3)],B=C[p.slice(3)],gap=A.score-B.score;return{p,A,B,gap,v:verdict(gap)}})
+    .sort((x,y)=>Math.abs(y.gap)-Math.abs(x.gap));
+  const F=$("filters");let cur="All";F.textContent="";
+  const draw=()=>{const P=$("pairs");P.textContent="";
+    rows.filter(r=>cur==="All"||r.v[0]===cur).forEach(r=>{
+      const d=document.createElement("details"),s=document.createElement("summary");
+      s.append(el("span","pair",r.p.slice(0,3)+"/"+r.p.slice(3)),el("span","why",r.p.slice(0,3)+" "+sign(r.A.score)+" vs "+r.p.slice(3)+" "+sign(r.B.score)+": "+(r.A.regime||"")),el("span","tag "+r.v[1],r.v[2]+" "+r.v[0]+" ("+sign(r.gap)+")"));
+      const bd=el("div","body"),cols=el("div","cols");
+      [[r.p.slice(0,3),r.A],[r.p.slice(3),r.B]].forEach(([n,c])=>{const w=el("div");w.append(el("h3","",n+": "+(c.regime||"")),el("div","",c.summary||""));cols.append(w)});
+      bd.append(cols,list("Main drivers: "+r.p.slice(0,3),r.A.drivers),list("Main drivers: "+r.p.slice(3),r.B.drivers));
+      d.append(s,bd);P.append(d)});
+    if(!P.children.length)P.append(el("p","sub","No pairs match this filter."))};
+  ["All","Bullish","Neutral","Bearish"].forEach(n=>{const bt=el("button","",n);bt.setAttribute("aria-pressed",n===cur);bt.onclick=()=>{cur=n;[...F.children].forEach(x=>x.setAttribute("aria-pressed",x===bt));draw()};F.append(bt)});
+  draw();
+
+  const D=$("cur");D.textContent="";
+  have.forEach(k=>{const c=C[k],d=document.createElement("details"),s=document.createElement("summary");
+    s.append(el("span","pair",k),el("span","why",c.summary||""),el("span","tag "+(c.score>0?"up":c.score<0?"dn":"flat"),sign(c.score)));
+    const bd=el("div","body");if(c.stale)bd.append(el("p","stale","This result is from an earlier day because today’s run failed."));
+    const pr=el("div","prob");[["bull","var(--up)"],["neu","var(--flat)"],["bear","var(--dn)"]].forEach(([f,col])=>{const x=el("div");x.style.width=(c[f]||0)+"%";x.style.background=col;pr.append(x)});
+    bd.append(el("p","",c.summary||""),pr,el("div","sub","Bullish "+c.bull+"%, neutral "+c.neu+"%, bearish "+c.bear+"%"),
+      list("Main drivers",c.drivers),list("Already priced in",c.priced?[c.priced]:[]),list("Possible surprise",c.surprise?[c.surprise]:[]),list("News",c.news),list("Events in the next 5 trading days",c.events),list("Risks and what would change this view",c.risks));
+    d.append(s,bd);D.append(d)});
+}
+fetch("data/latest.json",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(d=>render(d.currencies&&Object.keys(d.currencies).length?d:SAMPLE)).catch(()=>render(SAMPLE));
+</script>
+</body>
+</html>
